@@ -299,6 +299,7 @@ const TABS = [
   { id: 'regels', label: 'Regels' },
   { id: 'producten', label: 'Producten' },
   { id: 'geschiedenis', label: 'Geschiedenis' },
+  { id: 'extensie', label: 'Extensie' },
 ];
 
 function renderHeader() {
@@ -335,6 +336,7 @@ function renderSubheader() {
     controle: { title: 'Bon controleren', sub: 'Upload een werkbon of magazijnbon (PDF) en check op vergeten materiaal.' },
     checklist: { title: 'Altijd nodig', sub: 'Materiaal dat bij élke job mee moet, los van wat er op de bon staat.' },
     regels: { title: 'Logische regels', sub: 'Als dit én dit op de bon staat, is dit waarschijnlijk ook nodig.' },
+    extensie: { title: 'Chrome-extensie', sub: 'Laat AV Double Check live meekijken in appv5.bluemoon.be.' },
     producten: { title: 'Materiaalcatalogus', sub: 'De volledige Blue Moon materiaallijst waarop controles en regels gebaseerd zijn.' },
     geschiedenis: { title: 'Geschiedenis', sub: 'Eerder uitgevoerde controles door jou en je collega\'s.' },
   }[state.tab];
@@ -458,6 +460,16 @@ function renderSummaryPanel() {
         <div class="summary-stat"><span>Gedeelde regels</span><strong>${state.rules.filter((r) => r.scope === 'shared').length}</strong></div>
         <div class="summary-stat"><span>Mijn privé-regels</span><strong>${state.rules.filter((r) => r.scope === 'private' && r.ownerUid === state.user?.uid).length}</strong></div>
         <p style="font-size:12.5px;color:var(--text-muted);margin-top:14px;">Voorbeeld: staan er <em>2 speakers</em> én een <em>mixer</em> op de bon, verwacht dan ook <em>speakerstatieven</em>.</p>
+      </aside>
+    `;
+  }
+  if (state.tab === 'extensie') {
+    return `
+      <aside class="summary-panel">
+        <h3>Samenvatting</h3>
+        <div class="summary-stat"><span>Werkt in</span><strong>Chrome</strong></div>
+        <div class="summary-stat"><span>Op pagina</span><strong>appv5</strong></div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-top:14px;">Op de tab <em>Quote</em> telt enkel de regels, op <em>Equipment</em> ook "Altijd nodig". De regels komen uit deze app, dus wat je hier instelt, telt daar mee.</p>
       </aside>
     `;
   }
@@ -842,6 +854,71 @@ function renderProductenTab() {
 /* Geschiedenis tab                                                        */
 /* ---------------------------------------------------------------------- */
 
+/* ---------------------------------------------------------------------- */
+/* Extensie tab (download van de Chrome-extensie)                          */
+/* ---------------------------------------------------------------------- */
+
+const EXTENSION_ZIP_NAME = 'AV-Double-Check-extensie.zip';
+let embeddedZipUrl = null;
+
+/**
+ * Op de website staat de zip als bestand naast de app (downloads/). In het
+ * Blue Moon Apps-pakket (één losse HTML, ook offline) zit de zip als base64
+ * ingebouwd in de pagina (zie scripts/maak-blue-moon-app.py).
+ */
+function extensionDownloadUrl() {
+  const embedded = document.getElementById('extension-zip-b64');
+  if (!embedded) return `./downloads/${EXTENSION_ZIP_NAME}`;
+  if (!embeddedZipUrl) {
+    const bin = atob(embedded.textContent.trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    embeddedZipUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+  }
+  return embeddedZipUrl;
+}
+
+function renderExtensieTab() {
+  return `
+    <div class="main">
+      <div class="card">
+        <h2 style="margin:0 0 6px;font-size:16px;color:var(--navy);">AV Double Check live meekijken</h2>
+        <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-muted);line-height:1.5;">
+          Een klein paneel rechtsonder op <strong>appv5.bluemoon.be</strong> dat tijdens het invullen van de offerte meteen
+          toont welk materiaal volgens jullie regels ontbreekt. Met een robotje dat meekijkt. De extensie leest enkel mee en
+          wijzigt niets aan de offerte.
+        </p>
+        <a class="btn btn-primary btn-link" href="${extensionDownloadUrl()}" download="${EXTENSION_ZIP_NAME}">Download de extensie (zip)</a>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:15px;color:var(--navy);">Installeren (eenmalig, ±2 minuten)</h2>
+        <ol class="steps">
+          <li><strong>Pak de zip uit</strong> naar een vaste map op je eigen computer, bv. in <em>Documenten</em>. Laat ze niet in OneDrive staan: Chrome moet de bestanden altijd kunnen lezen.</li>
+          <li>Open in Chrome <code>chrome://extensions</code> (typ dit in de adresbalk).</li>
+          <li>Zet rechtsboven <strong>Ontwikkelaarsmodus</strong> aan.</li>
+          <li>Klik <strong>Uitgepakte extensie laden</strong> en kies de uitgepakte map <code>chrome-extensie</code> (waar <code>manifest.json</code> in staat).</li>
+          <li>Klik op het puzzelstukje in de werkbalk en pin <em>AV Double Check</em> vast.</li>
+          <li>Klik op het icoon, vul je naam in zoals in deze app (dan tellen ook je privé-regels mee) en klik <strong>Bewaren</strong>.</li>
+          <li>Herlaad een offerte in appv5.bluemoon.be. Het paneel verschijnt zodra er een alfacode op het scherm staat.</li>
+        </ol>
+        <p class="ext-note">Lukt stap 3 of 4 niet, dan heeft IT extensies in Chrome afgeschermd. Vraag dan om deze extensie toe te laten.</p>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:15px;color:var(--navy);">Wat doet het paneel?</h2>
+        <ul class="steps">
+          <li>Op de tab <strong>Quote</strong> controleert het enkel de regels. Op <strong>Equipment</strong> ook het verplichte materiaal ("Altijd nodig"). Op andere tabs staat er geen paneel.</li>
+          <li>Het robotje kijkt blij als alles klopt, schrikt als er iets ontbreekt en is slaperig als er geen verbinding is met de gedeelde regels. Klik op hem voor een knipoog; uitzetten kan bij de instellingen.</li>
+          <li>Sleep het paneel aan de blauwe balk om het te verplaatsen. De plek wordt onthouden.</li>
+          <li><strong>ok</strong> betekent "toch in orde voor deze offerte". Regels worden elke 10 minuten ververst, of meteen via <em>Regels vernieuwen</em>.</li>
+        </ul>
+        <p class="ext-note"><strong>Bijwerken:</strong> download hier opnieuw, pak uit over de oude map, ga naar <code>chrome://extensions</code> en klik op het herlaadpijltje bij de extensie.</p>
+      </div>
+    </div>
+  `;
+}
+
 function renderGeschiedenisTab() {
   return `
     <div class="main">
@@ -978,6 +1055,8 @@ function renderTabMain() {
       return renderProductenTab();
     case 'geschiedenis':
       return renderGeschiedenisTab();
+    case 'extensie':
+      return renderExtensieTab();
     default:
       return '';
   }

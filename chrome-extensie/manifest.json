@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "AV Double Check – live meekijken",
+  "version": "1.1.0",
+  "description": "Kijkt mee op de offertes in appv5.bluemoon.be en meldt meteen welk materiaal volgens de AV Double Check-regels ontbreekt.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://firestore.googleapis.com/*",
+    "https://identitytoolkit.googleapis.com/*",
+    "https://securetoken.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://appv5.bluemoon.be/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["engine.js"],
+      "matches": ["https://appv5.bluemoon.be/*"]
+    }
+  ],
+  "action": {
+    "default_title": "AV Double Check – instellingen"
+  },
+  "options_page": "options.html"
+}

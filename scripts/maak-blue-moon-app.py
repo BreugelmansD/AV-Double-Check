@@ -8,7 +8,7 @@ Ingebouwd: alle eigen modules, de stijlen, pdf.js (+ worker) en SheetJS, zodat
 de app niet van een CDN afhangt. Niet ingebouwd: de Firebase-bibliotheek
 (gstatic) en de gedeelde database zelf -- de app heeft dus internet nodig.
 """
-import json, os, re, shutil, sys, urllib.request, zipfile, datetime
+import base64, json, os, re, shutil, subprocess, sys, urllib.request, zipfile, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_BASE = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/Desktop/AI/Klaar voor AI APPS")
@@ -52,6 +52,11 @@ worker = lib("pdf.worker.min.js")
 assert "</script" not in worker, "worker bevat </script"
 
 modules_json = json.dumps(sources, ensure_ascii=False).replace("</", "<\\/")
+
+# De Chrome-extensie als download op de tab "Extensie": vers gebouwd en als
+# base64 ingebouwd, zodat de knop ook in Blue Moon Apps (zonder internet) werkt.
+subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "maak-extensie-zip.py")], check=True, stdout=subprocess.DEVNULL)
+extension_zip_b64 = base64.b64encode(open(os.path.join(ROOT, "downloads", "AV-Double-Check-extensie.zip"), "rb").read()).decode("ascii")
 
 loader = """
 (async () => {
@@ -99,6 +104,7 @@ html = f"""<!doctype html>
 {worker}
 </script>
 <script type="application/json" id="app-modules">{modules_json}</script>
+<script type="text/plain" id="extension-zip-b64">{extension_zip_b64}</script>
 <script>
 {loader}
 </script>
