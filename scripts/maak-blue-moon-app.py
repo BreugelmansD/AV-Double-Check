@@ -119,9 +119,7 @@ os.makedirs(folder)
 open(os.path.join(folder, f"{NAME}.html"), "w", encoding="utf-8").write(html)
 open(os.path.join(folder, "beschrijving.txt"), "w", encoding="utf-8").write(
     "Controleer een werkbon of magazijnbon (PDF) op vergeten materiaal, met gedeelde regels en een vaste lijst. Heeft internet nodig.\n")
-open(os.path.join(folder, "logo.svg"), "w", encoding="utf-8").write(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#163a4a"/>'
-    '<path d="M6 12.5l4 4 8-9" stroke="#e2924a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
+shutil.copyfile(os.path.join(ROOT, "assets", "logo.svg"), os.path.join(folder, "logo.svg"))
 
 zip_path = os.path.join(OUT_BASE, f"{NAME}.zip")
 with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:

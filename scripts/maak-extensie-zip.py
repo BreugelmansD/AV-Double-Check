@@ -21,14 +21,17 @@ def build():
         shutil.copyfile(os.path.join(ROOT, "src", f), os.path.join(EXT, f))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
-        for name in sorted(os.listdir(EXT)):
-            path = os.path.join(EXT, name)
-            if name.startswith(".") or not os.path.isfile(path):
-                continue
-            info = zipfile.ZipInfo(f"chrome-extensie/{name}", date_time=(2026, 1, 1, 0, 0, 0))  # vaste datum: geen nutteloze git-wijzigingen
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            z.writestr(info, open(path, "rb").read())
+        for folder, dirs, files in os.walk(EXT):
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            for name in sorted(files):
+                if name.startswith("."):
+                    continue
+                path = os.path.join(folder, name)
+                rel = os.path.relpath(path, EXT).replace(os.sep, "/")
+                info = zipfile.ZipInfo(f"chrome-extensie/{rel}", date_time=(2026, 1, 1, 0, 0, 0))  # vaste datum: geen nutteloze git-wijzigingen
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = 0o644 << 16
+                z.writestr(info, open(path, "rb").read())
     return OUT
 
 

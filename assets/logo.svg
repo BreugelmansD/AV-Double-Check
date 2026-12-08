@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#037c84"/>
+  <g transform="translate(4.8 10.3) scale(1.7)">
+    <line x1="16" y1="6.4" x2="16" y2="3.2" stroke="#e9fdff" stroke-width="1.2" stroke-linecap="round"/>
+    <circle cx="16" cy="2.3" r="1.8" fill="#f5a524"/>
+    <circle cx="15.4" cy="1.7" r=".55" fill="#fff" opacity=".85"/>
+    <circle cx="3.1" cy="14.6" r="2.1" fill="#c9dde2" stroke="#01171c" stroke-width=".9"/>
+    <circle cx="28.9" cy="14.6" r="2.1" fill="#c9dde2" stroke="#01171c" stroke-width=".9"/>
+    <rect x="3.6" y="5.8" width="24.8" height="19" rx="9" fill="#e9fdff" stroke="#01171c" stroke-width="1.2"/>
+    <circle cx="11" cy="14" r="4.6" fill="#fff" stroke="#01171c" stroke-width=".9"/>
+    <circle cx="21" cy="14" r="4.6" fill="#fff" stroke="#01171c" stroke-width=".9"/>
+    <circle cx="11.8" cy="13.4" r="2.8" fill="#01171c"/>
+    <circle cx="21.8" cy="13.4" r="2.8" fill="#01171c"/>
+    <circle cx="10.7" cy="12.2" r=".95" fill="#fff"/><circle cx="12.9" cy="14.6" r=".45" fill="#fff" opacity=".8"/>
+    <circle cx="20.7" cy="12.2" r=".95" fill="#fff"/><circle cx="22.9" cy="14.6" r=".45" fill="#fff" opacity=".8"/>
+    <path d="M12.9 20.2 Q16 23.4 19.1 20.2" fill="none" stroke="#01171c" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+</svg>
