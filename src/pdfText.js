@@ -10,7 +10,13 @@ export async function extractPdfText(file) {
   }
 
   const arrayBuffer = await file.arrayBuffer();
-  const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
+  // In de Blue Moon-bundel is de worker al gezet (uit de pagina zelf); op de website komt hij van cdnjs.
+  if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+  // isEvalSupported: false sluit CVE-2024-4367 af (een kwaadaardige PDF kon via een lettertype
+  // JavaScript uitvoeren). Niet terugzetten zolang pdf.js ouder is dan 4.2.67.
+  const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false });
   const pdf = await loadingTask.promise;
 
   let fullText = '';

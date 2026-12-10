@@ -566,7 +566,7 @@ function renderControleTab() {
             <div class="card-header">
               <span class="badge-num">${rule.missingCount === 0 ? '✓' : rule.missingCount}</span>
               <span class="card-title">${rule.triggerLabels.map(escapeHtml).join(' + ')} gevonden op de bon</span>
-              <span class="scope-badge ${rule.scope}">${rule.scope === 'shared' ? 'gedeeld' : 'privé · ' + escapeHtml(rule.ownerName || '')}</span>
+              <span class="scope-badge ${rule.scope === 'shared' ? 'shared' : 'private'}">${rule.scope === 'shared' ? 'gedeeld' : 'privé · ' + escapeHtml(rule.ownerName || '')}</span>
             </div>
             <p class="card-sub">Verwacht bijhorend materiaal:</p>
             ${rule.requires
@@ -639,8 +639,8 @@ function renderChecklistTab() {
                 <div class="list-item-meta">Categorie: ${escapeHtml(item.category || 'Algemeen')} · toegevoegd door ${escapeHtml(item.addedBy || '?')}</div>
               </div>
               <div class="list-item-actions">
-                <button class="btn btn-sm" data-action="edit-always-open" data-id="${item.id}">Bewerken</button>
-                <button class="btn btn-sm btn-danger" data-action="delete-always" data-id="${item.id}">Verwijderen</button>
+                <button class="btn btn-sm" data-action="edit-always-open" data-id="${escapeHtml(item.id)}">Bewerken</button>
+                <button class="btn btn-sm btn-danger" data-action="delete-always" data-id="${escapeHtml(item.id)}">Verwijderen</button>
               </div>
             </div>`
               )
@@ -654,7 +654,7 @@ function renderAlwaysForm(item) {
   const isEdit = !!item;
   const initial = item ? alwaysItemGroup(item) : [];
   return `
-    <form class="card" data-action="submit-always" data-id="${isEdit ? item.id : ''}">
+    <form class="card" data-action="submit-always" data-id="${escapeHtml(isEdit ? item.id : '')}">
       <div class="field">
         <label>Materiaal — kies er meerdere als je bedoelt "één van deze is voldoende" (bv. Schuko-adapter OF krachtstroomkabel)</label>
         ${pickerMountHtml('always-picker', 'bv. EHBO-kit, gaffer tape, of zoek een product...')}
@@ -700,7 +700,7 @@ function renderRegelsTab() {
               <div class="list-item-main">
                 <div class="list-item-title">
                   Als ${rule.triggerMode === 'any' ? 'één hiervan' : 'dit allemaal'} op de bon staat...
-                  <span class="scope-badge ${rule.scope}">${rule.scope === 'shared' ? 'gedeeld' : 'privé'}</span>
+                  <span class="scope-badge ${rule.scope === 'shared' ? 'shared' : 'private'}">${rule.scope === 'shared' ? 'gedeeld' : 'privé'}</span>
                 </div>
                 <div class="rule-flow">
                   ${rule.triggers.map((t) => `<span class="rule-trigger-chip">${escapeHtml(withQty(t))}</span>`).join(`<span class="rule-and">${rule.triggerMode === 'any' ? 'OF' : 'EN'}</span>`)}
@@ -712,8 +712,8 @@ function renderRegelsTab() {
               ${
                 rule.scope === 'shared' || rule.ownerUid === state.user?.uid
                   ? `<div class="list-item-actions">
-                      <button class="btn btn-sm" data-action="edit-rule-open" data-id="${rule.id}">Bewerken</button>
-                      <button class="btn btn-sm btn-danger" data-action="delete-rule" data-id="${rule.id}">Verwijderen</button>
+                      <button class="btn btn-sm" data-action="edit-rule-open" data-id="${escapeHtml(rule.id)}">Bewerken</button>
+                      <button class="btn btn-sm btn-danger" data-action="delete-rule" data-id="${escapeHtml(rule.id)}">Verwijderen</button>
                     </div>`
                   : ''
               }
@@ -730,7 +730,7 @@ function renderRuleForm(rule) {
   const initialTriggers = rule?.triggers || [];
   const initialRequires = rule?.requires || [];
   return `
-    <form class="card" data-action="submit-rule" data-id="${isEdit ? rule.id : ''}">
+    <form class="card" data-action="submit-rule" data-id="${escapeHtml(isEdit ? rule.id : '')}">
       <div class="field">
         <label>ALS dit op de bon staat</label>
         <select name="triggerMode" class="mode-select">
@@ -936,7 +936,7 @@ function renderGeschiedenisTab() {
             </div>
             <div style="display:flex;align-items:center;gap:14px;">
               <span class="history-score" style="color:${(h.stats?.completeness ?? 0) >= 90 ? 'var(--green)' : (h.stats?.completeness ?? 0) >= 60 ? 'var(--orange)' : 'var(--red)'}">${h.stats?.completeness ?? 0}%</span>
-              ${h.uid === state.user?.uid ? `<button class="btn btn-sm btn-danger" data-action="delete-history" data-id="${h.id}">Verwijderen</button>` : ''}
+              ${h.uid === state.user?.uid ? `<button class="btn btn-sm btn-danger" data-action="delete-history" data-id="${escapeHtml(h.id)}">Verwijderen</button>` : ''}
             </div>
           </div>`
               )

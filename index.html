@@ -3,20 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- CSP: scripts enkel van onszelf, cdnjs (met controlesom) en gstatic (Firebase). Bij een nieuwe bibliotheek ook de SRI-hash vernieuwen. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://www.gstatic.com; worker-src blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>AV Double Check</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23037c84%22/%3E%3Cg transform=%22translate(4.8 10.3) scale(1.7)%22%3E%3Cline x1=%2216%22 y1=%226.4%22 x2=%2216%22 y2=%223.2%22 stroke=%22%23e9fdff%22 stroke-width=%221.2%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%222.3%22 r=%221.8%22 fill=%22%23f5a524%22/%3E%3Ccircle cx=%2215.4%22 cy=%221.7%22 r=%22.55%22 fill=%22%23fff%22 opacity=%22.85%22/%3E%3Ccircle cx=%223.1%22 cy=%2214.6%22 r=%222.1%22 fill=%22%23c9dde2%22 stroke=%22%2301171c%22 stroke-width=%22.9%22/%3E%3Ccircle cx=%2228.9%22 cy=%2214.6%22 r=%222.1%22 fill=%22%23c9dde2%22 stroke=%22%2301171c%22 stroke-width=%22.9%22/%3E%3Crect x=%223.6%22 y=%225.8%22 width=%2224.8%22 height=%2219%22 rx=%229%22 fill=%22%23e9fdff%22 stroke=%22%2301171c%22 stroke-width=%221.2%22/%3E%3Ccircle cx=%2211%22 cy=%2214%22 r=%224.6%22 fill=%22%23fff%22 stroke=%22%2301171c%22 stroke-width=%22.9%22/%3E%3Ccircle cx=%2221%22 cy=%2214%22 r=%224.6%22 fill=%22%23fff%22 stroke=%22%2301171c%22 stroke-width=%22.9%22/%3E%3Ccircle cx=%2211.8%22 cy=%2213.4%22 r=%222.8%22 fill=%22%2301171c%22/%3E%3Ccircle cx=%2221.8%22 cy=%2213.4%22 r=%222.8%22 fill=%22%2301171c%22/%3E%3Ccircle cx=%2210.7%22 cy=%2212.2%22 r=%22.95%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2212.9%22 cy=%2214.6%22 r=%22.45%22 fill=%22%23fff%22 opacity=%22.8%22/%3E%3Ccircle cx=%2220.7%22 cy=%2212.2%22 r=%22.95%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2222.9%22 cy=%2214.6%22 r=%22.45%22 fill=%22%23fff%22 opacity=%22.8%22/%3E%3Cpath d=%22M12.9 20.2 Q16 23.4 19.1 20.2%22 fill=%22none%22 stroke=%22%2301171c%22 stroke-width=%221.1%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./src/styles.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+    integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+    integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
   <div id="app"></div>
-  <script>
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
