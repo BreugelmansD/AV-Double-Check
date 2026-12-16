@@ -93,7 +93,6 @@ const state = {
   uploadError: null,
   toast: null,
 
-  pendingNewProducts: [], // nog te tonen codes uit een link van de extensie: [{code, name}]
   newProduct: null, // {code, name, group, groupCode, category}: formulier "toevoegen aan catalogus"
   addingAlways: false,
   editingAlwaysId: null,
@@ -538,6 +537,7 @@ function renderControleTab() {
             </div>`
           : ''
       }
+      ${state.newProduct ? renderNewProductForm() : ''}
 
       <div class="section-title">
         <h2>Altijd nodig</h2>
@@ -1073,7 +1073,6 @@ function render() {
   app.innerHTML = `
     ${renderHeader()}
     ${renderSubheader()}
-    ${state.newProduct ? `<div style="max-width:720px;margin:16px auto 0;padding:0 16px;">${renderNewProductForm()}</div>` : ''}
     <div class="layout">
       ${renderSidebar()}
       ${renderTabMain()}
@@ -1205,37 +1204,7 @@ async function loadAppData() {
 
   appDataLoaded = true;
   state.screen = 'app';
-  openProductsFromLink();
   render();
-}
-
-/**
- * De Chrome-extensie linkt naar de app met #toevoegen=CODE~naam;CODE~naam
- * (in het fragment, dat nooit naar een server gaat). Alles uit de link is
- * onbetrouwbare invoer: lengte en aantal beperkt, en enkel als tekst getoond.
- */
-function openProductsFromLink() {
-  const m = location.hash.match(/^#toevoegen=(.*)$/);
-  if (!m) return;
-  history.replaceState(null, '', location.pathname + location.search);
-  const known = new Set(state.products.map((p) => p.code));
-  const queue = [];
-  let already = 0;
-  for (const part of m[1].split(';').slice(0, 20)) {
-    let decoded;
-    try { decoded = decodeURIComponent(part); } catch { continue; }
-    const [rawCode, ...rest] = decoded.split('~');
-    const code = (rawCode || '').trim().toUpperCase().slice(0, 40);
-    if (!/^[A-Z0-9][A-Z0-9/._-]*$/.test(code)) continue;
-    if (known.has(code) || queue.some((q) => q.code === code)) { already += 1; continue; }
-    queue.push({ code, name: rest.join('~').trim().slice(0, 120) });
-  }
-  if (queue.length === 0) {
-    if (already) showToast('Die code(s) staan al in de catalogus.');
-    return;
-  }
-  state.pendingNewProducts = queue.slice(1);
-  state.newProduct = { ...queue[0], ...guessProductGroup(queue[0].code) };
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1299,7 +1268,7 @@ function renderNewProductForm() {
   const groupText = np.group ? `${np.group} (${np.groupCode})` : `${np.groupCode} (nieuwe groep)`;
   return `
     <form class="card" data-action="submit-add-product">
-      <div class="section-title"><h2>Toevoegen aan de catalogus${state.pendingNewProducts.length ? ` <span style="font-weight:400;color:var(--text-muted);font-size:13px;">(nog ${state.pendingNewProducts.length} daarna)</span>` : ''}</h2></div>
+      <div class="section-title"><h2>Toevoegen aan de catalogus</h2></div>
       <div class="field">
         <label>Alfacode</label>
         <input type="text" name="code" value="${escapeHtml(np.code)}" required />
@@ -1356,6 +1325,7 @@ app.addEventListener('click', (e) => {
       break;
 
     case 'new-check':
+      state.newProduct = null;
       state.currentReport = null;
       state.pasteMode = false;
       state.uploadError = null;
@@ -1376,12 +1346,10 @@ app.addEventListener('click', (e) => {
       render();
       break;
 
-    case 'add-product-cancel': {
-      const next = state.pendingNewProducts.shift();
-      state.newProduct = next ? { ...next, ...guessProductGroup(next.code) } : null;
+    case 'add-product-cancel':
+      state.newProduct = null;
       render();
       break;
-    }
 
     case 'add-always-open':
       resetAlwaysForms();
@@ -1511,8 +1479,7 @@ app.addEventListener('submit', (e) => {
       .then(() => {
         state.products = [...state.products.filter((p) => p.code !== code), product];
         state.productIndex = buildProductIndex(state.products);
-        const next = state.pendingNewProducts.shift();
-        state.newProduct = next ? { ...next, ...guessProductGroup(next.code) } : null;
+        state.newProduct = null;
         rerunCurrentCheck();
         showToast(`${name} toegevoegd aan de catalogus.`);
       })

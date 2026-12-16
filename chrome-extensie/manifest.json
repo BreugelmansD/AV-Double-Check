@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AV Double Check – live meekijken",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Kijkt mee op de offertes in appv5.bluemoon.be en meldt meteen welk materiaal volgens de AV Double Check-regels ontbreekt.",
   "permissions": [
     "storage"

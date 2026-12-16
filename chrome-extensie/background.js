@@ -109,10 +109,50 @@ async function loadData(force = false) {
   }
 }
 
+/** Schrijft één product naar de gedeelde catalogus (zelfde document als de webapp). */
+async function addProduct(product) {
+  const token = await getIdToken();
+  const str = (v) => ({ stringValue: String(v ?? '') });
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  // het document-id is de URL-gecodeerde alfacode (codes kunnen een "/" bevatten), dus in het pad dubbel gecodeerd
+  const docPath = `${BASE}/products/${encodeURIComponent(encodeURIComponent(product.code))}`;
+  const res = await fetch(docPath, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({
+      fields: {
+        code: str(product.code), name: str(product.name), qty: { nullValue: null },
+        group: str(product.group), groupCode: str(product.groupCode), category: str(product.category),
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`Opslaan mislukt (HTTP ${res.status})`);
+
+  const { data } = await chrome.storage.local.get('data');
+  const count = (data?.products?.length || 0) + (data?.products?.some((p) => p.code === product.code) ? 0 : 1);
+  await fetch(`${BASE}/meta/products?updateMask.fieldPaths=count&updateMask.fieldPaths=updatedAt`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ fields: { count: { integerValue: String(count) }, updatedAt: { timestampValue: new Date().toISOString() } } }),
+  }).catch(() => {}); // de teller is bijzaak; het product zelf is opgeslagen
+  await chrome.storage.local.remove('data'); // volgende controle haalt de catalogus opnieuw op
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === 'getData') {
     loadData(!!msg.force).then(sendResponse, (err) => sendResponse({ error: err.message }));
     return true; // antwoord komt asynchroon
+  }
+  if (msg?.type === 'addProduct') {
+    // enkel vanuit onze eigen pagina's (toevoegen.html), nooit vanuit een content script op een website
+    if (_sender.id !== chrome.runtime.id || _sender.tab?.url?.startsWith('https://')) return false;
+    addProduct(msg.product).then(() => sendResponse({ ok: true }), (err) => sendResponse({ error: err.message }));
+    return true;
+  }
+  if (msg?.type === 'openAdd') {
+    const hash = typeof msg.hash === 'string' && msg.hash.startsWith('#toevoegen=') ? msg.hash.slice(0, 4000) : '';
+    chrome.tabs.create({ url: chrome.runtime.getURL('toevoegen.html') + hash });
+    return false;
   }
   if (msg?.type === 'openOptions') {
     chrome.runtime.openOptionsPage();

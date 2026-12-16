@@ -194,16 +194,15 @@
 
   /* -------------------------------- Paneel -------------------------------- */
 
-  // De app waar je een ontbrekend product aan de catalogus toevoegt. De codes gaan mee in het
-  // fragment (#), dat de browser nooit naar een server stuurt.
-  const APP_URL = 'https://breugelmansd.github.io/AV-Double-Check/';
-  function addToCatalogUrl(unmatchedCodes, rows) {
+  // Pagina van de extensie zelf (toevoegen.html) waar je ontbrekende codes aan de catalogus
+  // toevoegt. De codes gaan mee in het fragment (#).
+  function addToCatalogHash(unmatchedCodes, rows) {
     const descByCode = new Map(rows.map((r) => [norm(r.code), r.desc]));
     const parts = unmatchedCodes.slice(0, 20).map((c) => {
       const name = String(descByCode.get(norm(c)) || '').replace(/[~;]/g, ' ').trim().slice(0, 120);
       return encodeURIComponent(name ? `${c}~${name}` : c);
     });
-    return `${APP_URL}#toevoegen=${parts.join(';')}`;
+    return `#toevoegen=${parts.join(';')}`;
   }
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -301,6 +300,10 @@
       return;
     } else if (action === 'options') {
       chrome.runtime.sendMessage({ type: 'openOptions' });
+      return;
+    } else if (action === 'add-catalog') {
+      e.preventDefault();
+      chrome.runtime.sendMessage({ type: 'openAdd', hash: btn.dataset.hash });
       return;
     }
     check(true);
@@ -525,7 +528,7 @@
           <div class="body">
             ${sourceNote}
             <div class="meta">${mode === 'equipment' ? 'Equipment: regels + altijd nodig' : 'Quote: enkel de regels'}<br>${report.stats.foundProductsCount} producten herkend · ${report.stats.rulesTriggered} regel(s) actief${unknownQty ? ` · ${unknownQty} zonder leesbaar aantal` : ''}</div>
-            ${report.unmatchedCodes.length ? `<div class="warn">Niet in de catalogus: ${report.unmatchedCodes.map(esc).join(', ')}<br><a href="${esc(addToCatalogUrl(report.unmatchedCodes, rows))}" target="_blank" rel="noopener noreferrer">Toevoegen aan de catalogus ›</a></div>` : ''}
+            ${report.unmatchedCodes.length ? `<div class="warn">Niet in de catalogus: ${report.unmatchedCodes.map(esc).join(', ')}<br><a href="#" data-action="add-catalog" data-hash="${esc(addToCatalogHash(report.unmatchedCodes, rows))}">Toevoegen aan de catalogus ›</a></div>` : ''}
             ${ruleHtml}
             ${alwaysHtml}
           </div>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>AV Double Check – toevoegen aan de catalogus</title>
+  <style>
+    body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1d2b2f; max-width: 760px; margin: 32px auto; padding: 0 16px; }
+    h1 { font-size: 20px; color: #037c84; }
+    .hint { color: #5b6b70; font-size: 13px; margin: 4px 0 16px; }
+    .row { border: 1px solid #c9d4d6; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .row.done { background: #eaf7ef; border-color: #9fd3b4; }
+    .row.fout { background: #fdeceb; border-color: #e3a29d; }
+    label { display: block; font-weight: 600; font-size: 12.5px; margin: 8px 0 3px; }
+    input[type=text] { width: 100%; padding: 7px 8px; font: inherit; border: 1px solid #c9d4d6; border-radius: 6px; box-sizing: border-box; }
+    .groep { color: #5b6b70; font-size: 12.5px; margin-top: 6px; }
+    .status { font-size: 13px; margin-top: 6px; }
+    button { margin-top: 8px; padding: 8px 16px; font: inherit; background: #037c84; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    button:disabled { background: #9db9bc; cursor: default; }
+  </style>
+</head>
+<body>
+  <h1>Toevoegen aan de catalogus</h1>
+  <div class="hint">Deze producten stonden op de offerte maar niet in de gedeelde catalogus. Vul de naam in en voeg ze toe: ze zijn dan voor iedereen bij Blue Moon beschikbaar. Rijen zonder naam sla je over.</div>
+  <div id="lijst">Bezig met laden…</div>
+  <button id="voegtoe" hidden>Toevoegen</button>
+  <script type="module" src="toevoegen.js"></script>
+</body>
+</html>

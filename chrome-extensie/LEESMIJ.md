@@ -42,9 +42,10 @@ Op andere tabs (Margin, Planning, …) staat er geen paneel.
   aantal ("1 op bon, 4 nodig").
 - **ok** = toch in orde voor deze offerte (per tab onthouden). "Herstel" zet dat terug.
 - **Niet in de catalogus**: codes op de offerte die de app niet kent. Klik op
-  "Toevoegen aan de catalogus" en de webapp opent met die codes (en de omschrijving
-  van de offerte) klaar: je kiest de naam en bevestigt, en het product staat voor
-  iedereen in de catalogus.
+  "Toevoegen aan de catalogus": er opent een pagina van de extensie zelf met die
+  codes en de omschrijving van de offerte al ingevuld. Vul de naam aan, klik
+  Toevoegen, en het product staat voor iedereen in de gedeelde catalogus (geen
+  website nodig).
 
 ## Het robotje
 
@@ -73,6 +74,7 @@ manifest.json      Extensie-instellingen (enkel actief op appv5.bluemoon.be)
 content.js         Leest de offerte, voert de controle uit, tekent het paneel en het robotje
 background.js      Haalt regels/catalogus op uit de gedeelde database
 options.html/.js   Instellingen: je naam, "altijd nodig" aan/uit, robotje aan/uit
+toevoegen.html/.js   Pagina om ontbrekende codes aan de catalogus toe te voegen
 engine.js          De controlelogica (kopie uit de webapp)
 firebaseConfig.js  Verbinding met de gedeelde database (kopie uit de webapp)
 seedProducts.js    Reservecatalogus als de verbinding wegvalt
