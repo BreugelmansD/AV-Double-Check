@@ -41,12 +41,10 @@ Op andere tabs (Margin, Planning, …) staat er geen paneel.
 - Per actieve regel: waarom (de triggers) en wat ontbreekt, ook bij een te klein
   aantal ("1 op bon, 4 nodig").
 - **ok** = toch in orde voor deze offerte (per tab onthouden). "Herstel" zet dat terug.
-- **Niet in de catalogus**: codes op de offerte die de app niet kent. Tijd om
-  de catalogus opnieuw te importeren in de webapp (tab Producten).
-- Klik op de blauwe balk om het paneel in of uit te klappen.
-- **Sleep aan de balk** om het paneel te verplaatsen. De plek wordt onthouden;
-  "Plek herstellen" zet het terug rechtsonder.
-- De regels worden elke 10 minuten ververst, of meteen via **Regels vernieuwen**.
+- **Niet in de catalogus**: codes op de offerte die de app niet kent. Klik op
+  "Toevoegen aan de catalogus" en de webapp opent met die codes (en de omschrijving
+  van de offerte) klaar: je kiest de naam en bevestigt, en het product staat voor
+  iedereen in de catalogus.
 
 ## Het robotje
 

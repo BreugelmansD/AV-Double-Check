@@ -194,6 +194,18 @@
 
   /* -------------------------------- Paneel -------------------------------- */
 
+  // De app waar je een ontbrekend product aan de catalogus toevoegt. De codes gaan mee in het
+  // fragment (#), dat de browser nooit naar een server stuurt.
+  const APP_URL = 'https://breugelmansd.github.io/AV-Double-Check/';
+  function addToCatalogUrl(unmatchedCodes, rows) {
+    const descByCode = new Map(rows.map((r) => [norm(r.code), r.desc]));
+    const parts = unmatchedCodes.slice(0, 20).map((c) => {
+      const name = String(descByCode.get(norm(c)) || '').replace(/[~;]/g, ' ').trim().slice(0, 120);
+      return encodeURIComponent(name ? `${c}~${name}` : c);
+    });
+    return `${APP_URL}#toevoegen=${parts.join(';')}`;
+  }
+
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function removePanel() {
@@ -441,6 +453,7 @@
         .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; }
         .dot.red { background: #e5484d; } .dot.orange { background: #f59e0b; }
         .ok { color: #1f8a52; font-weight: 600; margin: 4px 0 10px; } .ok.small { font-weight: 400; margin: 2px 0 6px 14px; }
+        .warn a { color: #8a4b00; font-weight: 600; }
         .warn { background: #fff4e5; color: #8a4b00; padding: 6px 8px; border-radius: 6px; font-size: 12px; margin-bottom: 8px; }
         button { font: inherit; cursor: pointer; }
         .item button { border: 1px solid #c9d4d6; background: #fff; border-radius: 5px; padding: 0 7px; font-size: 11px; color: #37474b; }
@@ -512,7 +525,7 @@
           <div class="body">
             ${sourceNote}
             <div class="meta">${mode === 'equipment' ? 'Equipment: regels + altijd nodig' : 'Quote: enkel de regels'}<br>${report.stats.foundProductsCount} producten herkend · ${report.stats.rulesTriggered} regel(s) actief${unknownQty ? ` · ${unknownQty} zonder leesbaar aantal` : ''}</div>
-            ${report.unmatchedCodes.length ? `<div class="warn">Niet in de catalogus: ${report.unmatchedCodes.map(esc).join(', ')}</div>` : ''}
+            ${report.unmatchedCodes.length ? `<div class="warn">Niet in de catalogus: ${report.unmatchedCodes.map(esc).join(', ')}<br><a href="${esc(addToCatalogUrl(report.unmatchedCodes, rows))}" target="_blank" rel="noopener noreferrer">Toevoegen aan de catalogus ›</a></div>` : ''}
             ${ruleHtml}
             ${alwaysHtml}
           </div>
