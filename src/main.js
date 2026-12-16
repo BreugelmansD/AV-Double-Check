@@ -4,6 +4,7 @@ import {
   fetchAllProducts,
   seedProductsIfEmpty,
   importProducts,
+  addProduct,
   listenAlwaysRequired,
   addAlwaysRequired,
   updateAlwaysRequired,
@@ -92,6 +93,7 @@ const state = {
   uploadError: null,
   toast: null,
 
+  newProduct: null, // {code, name, group, groupCode, category}: formulier "toevoegen aan catalogus"
   addingAlways: false,
   editingAlwaysId: null,
   addingRule: false,
@@ -110,7 +112,7 @@ const unsubscribers = [];
 let appDataLoaded = false;
 
 function formOpen() {
-  return state.addingAlways || !!state.editingAlwaysId || state.addingRule || !!state.editingRuleId || state.productsTab.importing;
+  return state.addingAlways || !!state.editingAlwaysId || state.addingRule || !!state.editingRuleId || state.productsTab.importing || !!state.newProduct;
 }
 
 function showToast(msg) {
@@ -530,9 +532,12 @@ function renderControleTab() {
       </details>
       ${
         r.unmatchedCodes?.length
-          ? `<div class="warning-box"><strong>${r.unmatchedCodes.length} code(s) op de bon staan niet in de catalogus</strong> en worden dus niet gecontroleerd (catalogus verouderd of code gewijzigd?): ${r.unmatchedCodes.map((c) => escapeHtml(c)).join(', ')}</div>`
+          ? `<div class="warning-box"><strong>${r.unmatchedCodes.length} code(s) op de bon staan niet in de catalogus</strong> en worden dus niet gecontroleerd (catalogus verouderd of code gewijzigd?). Klik op een code om ze toe te voegen aan de catalogus:
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">${r.unmatchedCodes.map((c) => `<button type="button" class="btn btn-sm" data-action="add-product-open" data-code="${escapeHtml(c)}">+ ${escapeHtml(c)}</button>`).join('')}</div>
+            </div>`
           : ''
       }
+      ${state.newProduct ? renderNewProductForm() : ''}
 
       <div class="section-title">
         <h2>Altijd nodig</h2>
@@ -1245,6 +1250,41 @@ async function handleImportFile(file) {
   render();
 }
 
+/** Raadt groep en categorie van een nieuwe code aan de hand van bestaande producten (zelfde groepscode). */
+function guessProductGroup(code) {
+  const norm = normalize(code);
+  let best = null;
+  for (const p of state.products) {
+    const g = normalize(p.groupCode || '');
+    if (g && norm.startsWith(g) && (!best || g.length > normalize(best.groupCode).length)) best = p;
+  }
+  return best
+    ? { group: best.group || '', groupCode: best.groupCode, category: best.category || 'Overig' }
+    : { group: '', groupCode: code.slice(0, 5), category: 'Overig' };
+}
+
+function renderNewProductForm() {
+  const np = state.newProduct;
+  const groupText = np.group ? `${np.group} (${np.groupCode})` : `${np.groupCode} (nieuwe groep)`;
+  return `
+    <form class="card" data-action="submit-add-product">
+      <div class="section-title"><h2>Toevoegen aan de catalogus</h2></div>
+      <div class="field">
+        <label>Alfacode</label>
+        <input type="text" name="code" value="${escapeHtml(np.code)}" required />
+      </div>
+      <div class="field">
+        <label>Naam van het product</label>
+        <input type="text" name="name" value="${escapeHtml(np.name)}" placeholder="bv. USB-pro adapter" required autofocus />
+      </div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">Groep: ${escapeHtml(groupText)} · categorie: ${escapeHtml(np.category)} (automatisch bepaald). Het product komt in de gedeelde catalogus, dus iedereen ziet het.</div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">Toevoegen</button>
+        <button type="button" class="btn" data-action="add-product-cancel">Annuleren</button>
+      </div>
+    </form>`;
+}
+
 function resetAlwaysForms() {
   state.addingAlways = false;
   state.editingAlwaysId = null;
@@ -1285,6 +1325,7 @@ app.addEventListener('click', (e) => {
       break;
 
     case 'new-check':
+      state.newProduct = null;
       state.currentReport = null;
       state.pasteMode = false;
       state.uploadError = null;
@@ -1299,6 +1340,16 @@ app.addEventListener('click', (e) => {
       render();
       break;
     }
+
+    case 'add-product-open':
+      state.newProduct = { code: target.dataset.code, name: '', ...guessProductGroup(target.dataset.code) };
+      render();
+      break;
+
+    case 'add-product-cancel':
+      state.newProduct = null;
+      render();
+      break;
 
     case 'add-always-open':
       resetAlwaysForms();
@@ -1409,6 +1460,30 @@ app.addEventListener('submit', (e) => {
     if (!bonText) return;
     runAndStoreCheck('Manueel geplakte tekst', bonText);
     state.pasteMode = false;
+    return;
+  }
+
+  if (action === 'submit-add-product') {
+    const code = data.get('code').trim().toUpperCase();
+    const name = data.get('name').trim();
+    if (!code || !name) {
+      showToast('Vul zowel de code als de naam in.');
+      return;
+    }
+    const np = state.newProduct;
+    const guess = code === np.code ? np : guessProductGroup(code);
+    const product = { code, name, qty: null, group: guess.group, groupCode: guess.groupCode, category: guess.category };
+    const exists = state.products.some((p) => p.code === code);
+    const count = state.products.length + (exists ? 0 : 1);
+    addProduct(product, count)
+      .then(() => {
+        state.products = [...state.products.filter((p) => p.code !== code), product];
+        state.productIndex = buildProductIndex(state.products);
+        state.newProduct = null;
+        rerunCurrentCheck();
+        showToast(`${name} toegevoegd aan de catalogus.`);
+      })
+      .catch((err) => showToast(`Toevoegen mislukt: ${err.message}`));
     return;
   }
 

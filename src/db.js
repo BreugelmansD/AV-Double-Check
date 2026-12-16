@@ -69,6 +69,13 @@ export async function importProducts(products, { removeMissing = false } = {}) {
   });
 }
 
+/** Voegt één product toe aan de catalogus (of overschrijft het met dezelfde code). */
+export async function addProduct(product, productCount) {
+  const { db, s } = await store();
+  await s.setDoc(s.doc(db, 'products', productDocId(product.code)), product);
+  await s.setDoc(s.doc(db, 'meta', 'products'), { count: productCount, updatedAt: s.serverTimestamp() });
+}
+
 export async function seedProductsIfEmpty(seedProducts) {
   const meta = await getProductsMeta();
   if (meta && meta.count > 0) return false;
