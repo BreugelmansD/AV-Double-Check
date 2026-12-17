@@ -58,7 +58,7 @@ vijf keer snel klikken maakt hem duizelig). Los van klikken doet hij zelf af en
 toe iets kleins, danst hij een feestje als je het laatste ontbrekende item hebt
 opgelost, schudt hij zijn hoofd als er iets bijkomt, en valt hij na een minuut
 zonder muisbeweging in slaap (zzz) tot je de muis weer beweegt. Wil je hem niet: zet hem
-uit bij *Instellingen* ("Robotje in de balk tonen").
+uit bij de instellingen (tandwiel in de balk, "Robotje in de balk tonen").
 
 ## Hoe leest de extensie de offerte?
 

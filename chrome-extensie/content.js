@@ -365,7 +365,7 @@
     } else if (action === 'always') {
       alwaysOpen = !alwaysOpen;
     } else if (action === 'refresh') {
-      btn.textContent = 'Bezig…';
+      btn.classList.add('spin');
       loadData(true).then(() => check(true));
       return;
     } else if (action === 'options') {
@@ -637,7 +637,11 @@
         .section { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 0; font-weight: 600; color: #1d2b2f; border-top: 1px solid #e6ecee; }
         footer { display: flex; gap: 12px; padding: 7px 12px; border-top: 1px solid #e6ecee; font-size: 12px; }
         footer button { border: 0; background: none; color: #037c84; padding: 0; }
-        footer span { flex: 1; color: #8a989c; text-align: right; }
+        .ico { display: flex; border: 0; background: none; color: #fff; padding: 4px; border-radius: 6px; opacity: .85; cursor: pointer; }
+        .ico:hover { background: rgba(255,255,255,.18); opacity: 1; }
+        .ico svg { width: 16px; height: 16px; display: block; }
+        .ico.spin svg { animation: rot .8s linear infinite; }
+        @keyframes rot { to { transform: rotate(360deg); } }
 
         /* robotje */
         .bot-wrap { display: flex; cursor: pointer; }
@@ -734,6 +738,7 @@
         <header data-action="toggle" title="${collapsed ? 'Openen' : 'Inklappen'} · sleep om te verplaatsen">
           ${robotHtml}
           <strong>AV Double Check</strong>
+          ${collapsed ? '' : `<button class="ico" data-action="refresh" title="Regels vernieuwen${when ? ` · laatst om ${esc(when)}` : ''}" aria-label="Regels vernieuwen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><button class="ico" data-action="options" title="Instellingen" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>`}
           <span class="badge ${issues ? 'bad' : 'good'}">${issues || '✓'}</span>
           <span>${collapsed ? '▴' : '▾'}</span>
         </header>
@@ -745,13 +750,10 @@
             ${ruleHtml}
             ${alwaysHtml}
           </div>
-          <footer>
-            <button data-action="refresh">Regels vernieuwen</button>
+          ${overrideCount || panelPos ? `<footer>
             ${overrideCount ? `<button data-action="reset">Herstel ${overrideCount}× ok</button>` : ''}
             ${panelPos ? '<button data-action="resetpos">Plek herstellen</button>' : ''}
-            <button data-action="options">Instellingen</button>
-            <span>${esc(when)}</span>
-          </footer>`}
+          </footer>` : ''}`}
       </div>`;
     if (pointer && Date.now() - lastMoveAt < FOLLOW_MS) lookAtPointer();
     reactToIssues(issues);
