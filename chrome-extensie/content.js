@@ -197,9 +197,10 @@
   // Pagina van de extensie zelf (toevoegen.html) waar je ontbrekende codes aan de catalogus
   // toevoegt. De codes gaan mee in het fragment (#).
   function addToCatalogHash(unmatchedCodes, rows) {
-    const descByCode = new Map(rows.map((r) => [norm(r.code), r.desc]));
+    const key = (c) => norm(c).replace(/\s+/g, '');
+    const descByCode = new Map(rows.map((r) => [key(r.code), r.desc]));
     const parts = unmatchedCodes.slice(0, 20).map((c) => {
-      const name = String(descByCode.get(norm(c)) || '').replace(/[~;]/g, ' ').trim().slice(0, 120);
+      const name = String(descByCode.get(key(c)) || '').replace(/[~;]/g, ' ').trim().slice(0, 120);
       return encodeURIComponent(name ? `${c}~${name}` : c);
     });
     return `#toevoegen=${parts.join(';')}`;
@@ -303,7 +304,16 @@
       return;
     } else if (action === 'add-catalog') {
       e.preventDefault();
-      chrome.runtime.sendMessage({ type: 'openAdd', hash: btn.dataset.hash });
+      // Na het bijwerken van de extensie draait deze pagina nog met de oude versie: dan faalt het
+      // bericht. Zeg dat duidelijk in plaats van stil niets te doen.
+      const verouderd = () => { btn.textContent = 'Herlaad deze pagina (F5): de extensie is bijgewerkt.'; };
+      try {
+        chrome.runtime.sendMessage({ type: 'openAdd', hash: btn.dataset.hash }, () => {
+          if (chrome.runtime.lastError) verouderd();
+        });
+      } catch {
+        verouderd();
+      }
       return;
     }
     check(true);
