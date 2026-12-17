@@ -348,11 +348,7 @@
     const action = btn.dataset.action;
     if (action === 'robot') {
       if (Date.now() < suppressToggleUntil) return;
-      const bot = btn.querySelector('svg');
-      bot.classList.remove('wink');
-      void bot.getBoundingClientRect(); // animatie opnieuw laten starten
-      bot.classList.add('wink');
-      setTimeout(() => bot.classList.remove('wink'), 900);
+      onRobotClick();
       return;
     }
     if (action === 'toggle') {
@@ -400,12 +396,89 @@
     check(true);
   }
 
+  /* ----------------------------- Robot-trucjes ----------------------------- */
+
+  const TRICKS = ['wink', 'spin', 'nod', 'shake', 'dance', 'hearts', 'hop'];
+  const TRICK_MS = { wink: 900, hop: 800, spin: 1100, nod: 1100, shake: 900, dance: 1700, hearts: 1900, cheer: 1200, dizzy: 1900 };
+  const SLEEP_AFTER_MS = 60 * 1000;
+  let botAsleep = false;
+  let lastIssues = null;
+  let lastTrick = '';
+  let trickTimer = null;
+  let clickTimes = [];
+
+  function botEl() {
+    return document.getElementById(HOST_ID)?.shadowRoot?.querySelector('.bot') || null;
+  }
+
+  function playTrick(name) {
+    const bot = botEl();
+    if (!bot || REDUCED_MOTION) return;
+    [...bot.classList].filter((c) => c.startsWith('a-')).forEach((c) => bot.classList.remove(c));
+    void bot.getBoundingClientRect(); // animatie opnieuw laten starten
+    bot.classList.add(`a-${name}`);
+    clearTimeout(trickTimer);
+    trickTimer = setTimeout(() => bot.classList.remove(`a-${name}`), TRICK_MS[name] || 1000);
+  }
+
+  /** Klik: een willekeurig trucje (nooit twee keer hetzelfde); snel achter elkaar klikken maakt hem duizelig. */
+  function onRobotClick() {
+    if (botAsleep) { wakeBot(); return; }
+    const now = Date.now();
+    clickTimes = clickTimes.filter((t) => now - t < 3000).concat(now);
+    if (clickTimes.length >= 5) {
+      clickTimes = [];
+      playTrick('dizzy');
+      return;
+    }
+    const options = TRICKS.filter((t) => t !== lastTrick);
+    lastTrick = options[Math.floor(Math.random() * options.length)];
+    playTrick(lastTrick);
+  }
+
+  function wakeBot() {
+    if (!botAsleep) return;
+    botAsleep = false;
+    botEl()?.classList.remove('asleep');
+    playTrick('hop');
+  }
+
+  // Na een minuut zonder muisbeweging valt hij in slaap; een beweging wekt hem.
+  setInterval(() => {
+    const bot = botEl();
+    if (REDUCED_MOTION || !bot || botAsleep || bot.classList.contains('sleepy')) return;
+    if (Date.now() - lastMoveAt > SLEEP_AFTER_MS) {
+      botAsleep = true;
+      bot.classList.add('asleep');
+    }
+  }, 5000);
+
+  // Af en toe vanzelf een klein trucje, enkel als alles in orde is en hij wakker is.
+  (function idleTricks() {
+    setTimeout(() => {
+      const bot = botEl();
+      if (!REDUCED_MOTION && bot && !botAsleep && bot.classList.contains('ok')) {
+        playTrick(['hop', 'nod', 'wink'][Math.floor(Math.random() * 3)]);
+      }
+      idleTricks();
+    }, 25000 + Math.random() * 25000);
+  })();
+
+  /** Reageert op een verandering: alles opgelost = feest; er komt iets bij = hoofdschudden. */
+  function reactToIssues(issues) {
+    const prev = lastIssues;
+    lastIssues = issues;
+    if (prev === null || botAsleep) return;
+    if (issues === 0 && prev > 0) playTrick('cheer');
+    else if (issues > prev) playTrick('shake');
+  }
+
   /* ------------------------- Robotje volgt de muis ------------------------- */
 
   const REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const FOLLOW_MS = 2500; // zo lang na de laatste muisbeweging blijft hij kijken
   let pointer = null;
-  let lastMoveAt = 0;
+  let lastMoveAt = Date.now();
   let followFrame = 0;
   let followTimer = null;
 
@@ -442,6 +515,7 @@
   function onPointerMove(e) {
     pointer = { x: e.clientX, y: e.clientY };
     lastMoveAt = Date.now();
+    if (botAsleep) wakeBot();
     if (!followFrame) {
       followFrame = requestAnimationFrame(() => {
         followFrame = 0;
@@ -491,8 +565,8 @@
     const botState = data.source === 'seed' || data.stale ? 'sleepy' : issues ? 'alert' : 'ok';
     const botTitle = { ok: 'Alles in orde', alert: 'Er ontbreekt iets', sleepy: 'Geen verbinding met de gedeelde regels' }[botState];
     const robotHtml = settings.showRobot ? `
-      <span class="bot-wrap" data-action="robot" title="${botTitle} · klik om hem te laten knipogen">
-        <svg class="bot ${botState}" width="30" height="26" viewBox="0 0 32 28" aria-hidden="true">
+      <span class="bot-wrap" data-action="robot" title="${botTitle} · klik voor een trucje">
+        <svg class="bot ${botState}${botAsleep && botState !== 'sleepy' ? ' asleep' : ''}" width="30" height="26" viewBox="0 0 32 28" aria-hidden="true">
           <defs>
             <clipPath id="avdc-cl"><circle cx="11" cy="14" r="4.6"/></clipPath>
             <clipPath id="avdc-cr"><circle cx="21" cy="14" r="4.6"/></clipPath>
@@ -516,10 +590,17 @@
               <g clip-path="url(#avdc-cr)"><g class="pupil"><circle cx="21" cy="14" r="2.8" fill="#01171c"/>
                 <circle cx="19.9" cy="12.8" r=".95" fill="#fff"/><circle cx="22.1" cy="15.2" r=".45" fill="#fff" opacity=".8"/></g></g>
             </g></g>
+            <g transform="translate(11 14)"><path class="heart" d="M0 2.1 C-4 -.7 -2.4 -3.4 0 -1.6 C2.4 -3.4 4 -.7 0 2.1Z"/></g>
+            <g transform="translate(21 14)"><path class="heart" d="M0 2.1 C-4 -.7 -2.4 -3.4 0 -1.6 C2.4 -3.4 4 -.7 0 2.1Z"/></g>
             <path class="m-ok" d="M12.9 20.2 Q16 23.4 19.1 20.2" fill="none" stroke="#01171c" stroke-width="1.1" stroke-linecap="round"/>
             <ellipse class="m-alert" cx="16" cy="21.6" rx="1.3" ry="1.7" fill="#01171c"/>
             <path class="m-sleepy" d="M14.2 21.2 H17.8" fill="none" stroke="#01171c" stroke-width="1.1" stroke-linecap="round"/>
           </g></g>
+          <g transform="translate(3 4)"><path class="spark sp1" d="M0 -1.8 V1.8 M-1.8 0 H1.8"/></g>
+          <g transform="translate(29 3)"><path class="spark sp2" d="M0 -1.8 V1.8 M-1.8 0 H1.8"/></g>
+          <g transform="translate(30 12)"><path class="spark sp3" d="M0 -1.4 V1.4 M-1.4 0 H1.4"/></g>
+          <text class="zzz z1" x="24" y="6" font-size="6" font-weight="700">z</text>
+          <text class="zzz z2" x="28" y="2" font-size="4.5" font-weight="700">z</text>
         </svg>
       </span>` : '';
 
@@ -585,10 +666,50 @@
         .sleepy .m-ok { display: none; } .sleepy .m-sleepy { display: block; }
         .sleepy .ball { fill: #9fb8bf; } .sleepy .antenna { animation: none; transform: rotate(-12deg); }
         .sleepy .bob { animation-duration: 6s; }
-        /* klik: knipogen + zwaaien + hupje */
-        .wink .eye-r { animation: wink .8s ease-in-out 1; }
-        .wink .antenna { animation: wave .8s ease-in-out 1; }
-        .wink .bob { animation: jump .8s ease-out 1; }
+        /* trucjes (klik, of vanzelf): elk trucje is een klasse a-... op de svg */
+        .heart, .spark, .zzz { opacity: 0; transform-box: fill-box; transform-origin: center; }
+        .heart { fill: #e5484d; }
+        .spark { stroke: #f5a524; stroke-width: 1; stroke-linecap: round; fill: none; }
+        .zzz { fill: #e9fdff; }
+        .a-wink .eye-r { animation: wink .8s ease-in-out 1; }
+        .a-wink .antenna { animation: wave .8s ease-in-out 1; }
+        .a-wink .bob { animation: jump .8s ease-out 1; }
+        .a-hop .bob { animation: jump .7s ease-out 1; }
+        .a-spin .tilt { transform-origin: 16px 15px; animation: spin 1s ease-in-out 1; }
+        .a-nod .tilt { animation: nod 1s ease-in-out 1; }
+        .a-shake .tilt { transform-origin: 16px 25px; animation: shake .8s ease-in-out 1; }
+        .a-shake .pupil { animation: none; scale: .75; }
+        .a-dance .tilt { transform-origin: 16px 25px; animation: dance 1.6s ease-in-out 1; }
+        .a-dance .bob { animation: danceb .8s ease-in-out 2; }
+        .a-dance .antenna { animation-duration: .4s; }
+        .a-hearts .pupil { opacity: 0; }
+        .a-hearts .heart { animation: heart .9s ease-in-out 2; }
+        .a-cheer .bob { animation: cheer 1.1s ease-out 1; }
+        .a-cheer .ball { fill: #ffd34d; }
+        .a-cheer .antenna { animation: wave .55s ease-in-out 2; }
+        .a-cheer .spark { animation: spark 1.1s ease-out 1; }
+        .a-cheer .sp2 { animation-delay: .12s; } .a-cheer .sp3 { animation-delay: .24s; }
+        .a-dizzy .tilt { transform-origin: 16px 25px; animation: dizzy 1.8s ease-in-out 1; }
+        .a-dizzy .pupil { animation: swirl .5s linear 4; }
+        /* slapen na een minuut stilte: ogen dicht, zzz */
+        .asleep .eye { animation: none; transform: scaleY(.1); }
+        .asleep .pupil { animation: none; }
+        .asleep .m-ok { display: none; } .asleep .m-sleepy { display: block; }
+        .asleep .antenna { animation: none; transform: rotate(-14deg); }
+        .asleep .bob { animation-duration: 6s; }
+        .asleep .z1 { animation: zzz 3s ease-out infinite; }
+        .asleep .z2 { animation: zzz 3s ease-out 1.5s infinite; }
+        @keyframes spin { 0%,100% { transform: scaleX(1); } 25%,75% { transform: scaleX(0); } 50% { transform: scaleX(-1); } }
+        @keyframes nod { 0%,50%,100% { transform: translateY(0); } 20%,70% { transform: translateY(1.6px) scaleY(.94); } }
+        @keyframes shake { 0%,100% { transform: rotate(0); } 15% { transform: rotate(-7deg) translateX(-.6px); } 45% { transform: rotate(7deg) translateX(.6px); } 75% { transform: rotate(-5deg); } }
+        @keyframes dance { 0%,100% { transform: rotate(0); } 12% { transform: rotate(-11deg); } 37% { transform: rotate(11deg); } 62% { transform: rotate(-11deg); } 87% { transform: rotate(9deg); } }
+        @keyframes danceb { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
+        @keyframes heart { 0%,100% { opacity: 0; transform: scale(.4); } 25%,60% { opacity: 1; transform: scale(1.15); } 42% { transform: scale(.9); } }
+        @keyframes cheer { 0%,100% { transform: translateY(0); } 25% { transform: translateY(-4px); } 50% { transform: translateY(0); } 70% { transform: translateY(-2px); } }
+        @keyframes spark { 0% { opacity: 0; transform: scale(.3) rotate(0); } 30% { opacity: 1; transform: scale(1.3) rotate(45deg); } 100% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+        @keyframes dizzy { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+        @keyframes swirl { 0% { transform: translate(1.5px,0); } 25% { transform: translate(0,1.5px); } 50% { transform: translate(-1.5px,0); } 75% { transform: translate(0,-1.5px); } 100% { transform: translate(1.5px,0); } }
+        @keyframes zzz { 0% { opacity: 0; transform: translate(0,2px) scale(.7); } 30% { opacity: .95; } 100% { opacity: 0; transform: translate(3px,-5px) scale(1.2); } }
         @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-.7px); } }
         @keyframes tilt { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-5deg); } 65% { transform: rotate(4deg); } }
         @keyframes wob { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
@@ -606,7 +727,7 @@
         @keyframes wave { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-28deg); } 45% { transform: rotate(26deg); } 70% { transform: rotate(-18deg); } }
         @keyframes jump { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-2.4px); } 55% { transform: translateY(0); } 75% { transform: translateY(-.8px); } }
         @media (prefers-reduced-motion: reduce) {
-          .bob, .tilt, .antenna, .eye, .pupil, .ball, .wink .eye-r, .wink .antenna, .wink .bob { animation: none !important; }
+          .bob, .tilt, .antenna, .eye, .pupil, .ball, .zzz, .heart, .spark, .bot[class*=" a-"] * { animation: none !important; }
         }
       </style>
       <div class="panel ${collapsed ? 'collapsed' : ''}">
@@ -633,6 +754,7 @@
           </footer>`}
       </div>`;
     if (pointer && Date.now() - lastMoveAt < FOLLOW_MS) lookAtPointer();
+    reactToIssues(issues);
   }
 
   /* ------------------------------ Opstarten ------------------------------ */

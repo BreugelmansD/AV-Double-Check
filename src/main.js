@@ -912,7 +912,7 @@ function renderExtensieTab() {
         <h2 style="margin:0 0 8px;font-size:15px;color:var(--navy);">Wat doet het paneel?</h2>
         <ul class="steps">
           <li>Op de tab <strong>Quote</strong> controleert het enkel de regels. Op <strong>Equipment</strong> ook het verplichte materiaal ("Altijd nodig"). Op andere tabs staat er geen paneel.</li>
-          <li>Het robotje kijkt blij als alles klopt, schrikt als er iets ontbreekt en is slaperig als er geen verbinding is met de gedeelde regels. Klik op hem voor een knipoog; uitzetten kan bij de instellingen.</li>
+          <li>Het robotje kijkt blij als alles klopt, schrikt als er iets ontbreekt en is slaperig als er geen verbinding is met de gedeelde regels. Klik op hem voor een trucje (knipogen, draaien, dansen, hartjesogen, ...); hij viert het ook als je het laatste ontbrekende item oplost en valt in slaap als je lang niets doet. Uitzetten kan bij de instellingen.</li>
           <li>Sleep het paneel aan de blauwe balk om het te verplaatsen. De plek wordt onthouden.</li>
           <li><strong>ok</strong> betekent "toch in orde voor deze offerte". Regels worden elke 10 minuten ververst, of meteen via <em>Regels vernieuwen</em>.</li>
         </ul>

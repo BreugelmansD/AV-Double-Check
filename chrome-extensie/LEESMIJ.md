@@ -52,7 +52,12 @@ Op andere tabs (Margin, Planning, …) staat er geen paneel.
 Links in de balk kijkt een klein robotje mee. Hij volgt je muis en knippert.
 Hij kijkt **blij** als alles klopt, **schrikt** (grote ogen, rood knipperend
 bolletje) als er iets ontbreekt, en is **slaperig** als er geen verbinding is
-met de gedeelde regels. Klik op hem voor een knipoog. Wil je hem niet: zet hem
+met de gedeelde regels. Klik op hem voor een trucje: knipogen, hupje, een
+draai, knikken, nee schudden, dansen of hartjesogen (nooit twee keer hetzelfde;
+vijf keer snel klikken maakt hem duizelig). Los van klikken doet hij zelf af en
+toe iets kleins, danst hij een feestje als je het laatste ontbrekende item hebt
+opgelost, schudt hij zijn hoofd als er iets bijkomt, en valt hij na een minuut
+zonder muisbeweging in slaap (zzz) tot je de muis weer beweegt. Wil je hem niet: zet hem
 uit bij *Instellingen* ("Robotje in de balk tonen").
 
 ## Hoe leest de extensie de offerte?
