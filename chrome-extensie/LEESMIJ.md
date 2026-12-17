@@ -43,7 +43,7 @@ Op andere tabs (Margin, Planning, …) staat er geen paneel.
 - **ok** = toch in orde voor deze offerte (per tab onthouden). "Herstel" zet dat terug.
 - **Niet in de catalogus**: codes op de offerte die de app niet kent. Klik op
   "Toevoegen aan de catalogus": er opent een pagina van de extensie zelf met die
-  codes en de omschrijving van de offerte al ingevuld. Vul de naam aan, klik
+  codes en de benaming uit appv5 (de tooltip bij de code) al ingevuld. Vul de naam aan, klik
   Toevoegen, en het product staat voor iedereen in de gedeelde catalogus (geen
   website nodig).
 

@@ -16,6 +16,7 @@
   let collapsed = false;
   let alwaysOpen = false;
   let panelPos = null; // {left, top} zodra je het paneel verschoven hebt; anders rechtsonder
+  let lastRows = null; // laatst gelezen offerterijen (voor het opzoeken van productnamen)
   let suppressToggleUntil = 0; // een sleepbeweging mag het paneel niet in-/uitklappen
   const overridesByPage = new Map(); // pad -> Set(itemKey)
 
@@ -205,6 +206,69 @@
     return t.slice(0, 120);
   }
 
+  /* ---------------- Productnaam uit de tooltip bij de code ---------------- */
+
+  // In appv5 toont de muis boven een alfacode een tooltip met de benaming van het item.
+  // Eerst kijken we naar attributen (title, aria-label, ...), anders "hoveren" we kort.
+  const TIP_ATTRS = ['title', 'aria-label', 'data-original-title', 'data-bs-original-title', 'data-tooltip', 'data-title', 'data-tip', 'data-content', 'mattooltip', 'ng-reflect-message', 'ng-reflect-content'];
+  const TIP_SELECTOR = '[role="tooltip"], .mat-mdc-tooltip, .mdc-tooltip__surface, .mat-tooltip, .v-tooltip__content, .tooltip-inner, .tippy-content, .q-tooltip, .ant-tooltip-inner, .MuiTooltip-tooltip, .p-tooltip-text, .el-popper';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const codeKey = (c) => norm(c).replace(/\s+/g, '');
+
+  function nameFromAttributes(el) {
+    const around = [el, ...el.querySelectorAll('*'), el.parentElement, el.parentElement?.parentElement].filter(Boolean);
+    for (const node of around) {
+      for (const a of TIP_ATTRS) {
+        const v = cleanName(node.getAttribute?.(a));
+        if (v && codeKey(v) !== codeKey(el.textContent)) return v;
+      }
+    }
+    return '';
+  }
+
+  function visibleTooltipText() {
+    const host = document.getElementById(HOST_ID);
+    for (const t of document.querySelectorAll(TIP_SELECTOR)) {
+      if (host && host.contains(t)) continue;
+      const v = cleanName(flat(t.textContent));
+      if (v) return v;
+    }
+    return '';
+  }
+
+  async function nameFromHover(el) {
+    const fire = (types, Ctor) => types.forEach((t) => el.dispatchEvent(new Ctor(t, { bubbles: true, cancelable: true, view: window })));
+    fire(['pointerover', 'pointerenter'], window.PointerEvent || MouseEvent);
+    fire(['mouseover', 'mouseenter', 'mousemove'], MouseEvent);
+    let name = '';
+    for (let i = 0; i < 6 && !name; i += 1) {
+      await sleep(100);
+      name = visibleTooltipText();
+    }
+    fire(['pointerout', 'pointerleave'], window.PointerEvent || MouseEvent);
+    fire(['mouseout', 'mouseleave'], MouseEvent);
+    return name;
+  }
+
+  /** Zoekt per onbekende code de benaming op; valt terug op de tekst uit de rij. */
+  async function resolveNames(codes, rows) {
+    const cells = findCodeCells(document.body);
+    const cellByKey = new Map(cells.map((c) => [codeKey(`${c.group} ${c.suffix}`), c]));
+    const descByKey = new Map(rows.map((r) => [codeKey(r.code), cleanName(r.desc)]));
+    const names = new Map();
+    for (const code of codes.slice(0, 20)) {
+      const cell = cellByKey.get(codeKey(code));
+      let name = cell ? nameFromAttributes(cell.el) : '';
+      if (!name && cell) name = await nameFromHover(cell.el);
+      names.set(code, name || descByKey.get(codeKey(code)) || '');
+    }
+    return names;
+  }
+
+  function hashFromNames(names) {
+    return `#toevoegen=${[...names].map(([c, n]) => encodeURIComponent(n ? `${c}~${n}` : c)).join(';')}`;
+  }
+
   function addToCatalogHash(unmatchedCodes, rows) {
     const key = (c) => norm(c).replace(/\s+/g, '');
     const descByCode = new Map(rows.map((r) => [key(r.code), r.desc]));
@@ -316,13 +380,21 @@
       // Na het bijwerken van de extensie draait deze pagina nog met de oude versie: dan faalt het
       // bericht. Zeg dat duidelijk in plaats van stil niets te doen.
       const verouderd = () => { btn.textContent = 'Herlaad deze pagina (F5): de extensie is bijgewerkt.'; };
-      try {
-        chrome.runtime.sendMessage({ type: 'openAdd', hash: btn.dataset.hash }, () => {
-          if (chrome.runtime.lastError) verouderd();
+      const label = btn.textContent;
+      btn.textContent = 'Namen opzoeken…';
+      const codes = (btn.dataset.codes || '').split(',').filter(Boolean);
+      resolveNames(codes, lastRows || [])
+        .catch(() => new Map(codes.map((c) => [c, ''])))
+        .then((names) => {
+          btn.textContent = label;
+          try {
+            chrome.runtime.sendMessage({ type: 'openAdd', hash: hashFromNames(names) }, () => {
+              if (chrome.runtime.lastError) verouderd();
+            });
+          } catch {
+            verouderd();
+          }
         });
-      } catch {
-        verouderd();
-      }
       return;
     }
     check(true);
@@ -383,6 +455,7 @@
   if (!REDUCED_MOTION) window.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
 
   function render(report, rows, mode) {
+    lastRows = rows;
     const root = getShadow();
     const gaps = report.rules.filter((r) => r.triggered && r.missingCount > 0);
     const missingRuleItems = gaps.reduce((n, r) => n + r.missingCount, 0);
@@ -547,7 +620,7 @@
           <div class="body">
             ${sourceNote}
             <div class="meta">${mode === 'equipment' ? 'Equipment: regels + altijd nodig' : 'Quote: enkel de regels'}<br>${report.stats.foundProductsCount} producten herkend · ${report.stats.rulesTriggered} regel(s) actief${unknownQty ? ` · ${unknownQty} zonder leesbaar aantal` : ''}</div>
-            ${report.unmatchedCodes.length ? `<div class="warn">Niet in de catalogus: ${report.unmatchedCodes.map(esc).join(', ')}<br><a href="#" data-action="add-catalog" data-hash="${esc(addToCatalogHash(report.unmatchedCodes, rows))}">Toevoegen aan de catalogus ›</a></div>` : ''}
+            ${report.unmatchedCodes.length ? `<div class="warn">Niet in de catalogus: ${report.unmatchedCodes.map(esc).join(', ')}<br><a href="#" data-action="add-catalog" data-codes="${esc(report.unmatchedCodes.slice(0, 20).join(','))}" data-hash="${esc(addToCatalogHash(report.unmatchedCodes, rows))}">Toevoegen aan de catalogus ›</a></div>` : ''}
             ${ruleHtml}
             ${alwaysHtml}
           </div>
