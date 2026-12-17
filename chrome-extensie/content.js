@@ -196,11 +196,20 @@
 
   // Pagina van de extensie zelf (toevoegen.html) waar je ontbrekende codes aan de catalogus
   // toevoegt. De codes gaan mee in het fragment (#).
+  // Op de Equipment-tab staat in de rij soms enkel beschikbaarheid ("01 feb – 03 feb: 4 [own 4] Geboekt")
+  // en niet de productnaam. Zulke tekst is geen naam: dan laten we het veld liever leeg.
+  const STATUS_RE = /\b\d{1,2}\s?(jan|feb|mrt|mar|apr|mei|jun|jul|aug|sep|okt|oct|nov|dec)\b|\[own|\(short|geboekt|te boeken|\[[—–-]\]/i;
+  function cleanName(desc) {
+    const t = String(desc || '').replace(/[~;]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || STATUS_RE.test(t) || !/[A-Za-z]{3,}/.test(t)) return '';
+    return t.slice(0, 120);
+  }
+
   function addToCatalogHash(unmatchedCodes, rows) {
     const key = (c) => norm(c).replace(/\s+/g, '');
     const descByCode = new Map(rows.map((r) => [key(r.code), r.desc]));
     const parts = unmatchedCodes.slice(0, 20).map((c) => {
-      const name = String(descByCode.get(key(c)) || '').replace(/[~;]/g, ' ').trim().slice(0, 120);
+      const name = cleanName(descByCode.get(key(c)));
       return encodeURIComponent(name ? `${c}~${name}` : c);
     });
     return `#toevoegen=${parts.join(';')}`;
